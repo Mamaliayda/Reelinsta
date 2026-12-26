@@ -1,2 +1,10 @@
 node_modules/
 out/
+
+# پروژه ریل لیریک
+Aryas_Javan_To_Jawantarini/output/
+Aryas_Javan_To_Jawantarini/.cache/
+Aryas_Javan_To_Jawantarini/dbg*.mjs
+Aryas_Javan_To_Jawantarini/bench*.mjs
+Aryas_Javan_To_Jawantarini/assets/music/*.mp3
+Aryas_Javan_To_Jawantarini_deliverable.zip

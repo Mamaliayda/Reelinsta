@@ -1,0 +1,18 @@
+{
+  "name": "aryas-javan-to-jawantarini-lyric-reel",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "ریل لیریک «تا جوانترینی» — آریاس جوان — 1080x1920",
+  "scripts": {
+    "libs": "node -e \"import('./tools/chromium-libs.mjs').then(m=>m.ensureChromiumLibs()).then(p=>console.log('libs:',p))\"",
+    "audio": "python3 tools/audio_mix.py",
+    "stills": "node render.mjs --stills 2,8,20,40,56",
+    "preview": "node render.mjs --preview",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "playwright-core": "^1.56.0"
+  }
+}

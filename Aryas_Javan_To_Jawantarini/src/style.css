@@ -1,0 +1,326 @@
+/* تا جوانترینی — Aryas Javan lyric reel
+   1080x1920 · همه چیز از حالت t به‌صورت قطعی محاسبه می‌شود (بدون ساعت سیستم) */
+
+@font-face {
+  font-family: Vazir;
+  src: url("../assets/fonts/vazirmatn-arabic-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: VazirLatin;
+  src: url("../assets/fonts/vazirmatn-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: Mono;
+  src: url("../assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: Mono;
+  src: url("../assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: block;
+}
+
+:root {
+  --gold: #f3d692;
+  --teal: #86e2d2;
+  --rose: #f6a8c6;
+  --violet: #b9a8ff;
+  --ink: #05060e;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#stage {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+}
+
+/* ---------- پس‌زمینه ---------- */
+.bg {
+  position: absolute;
+  inset: 0;
+  background: #05060e;
+}
+#bgcanvas { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+
+#pulsecanvas { position: absolute; inset: 0; width: 1080px; height: 1920px; opacity: 0; }
+
+/* ---------- نوار نورِ گذار ---------- */
+.sweep {
+  position: absolute;
+  top: -10%;
+  left: -60%;
+  width: 46%;
+  height: 120%;
+  transform: rotate(9deg) translateX(0);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(214, 228, 255, 0.05) 26%, rgba(214, 228, 255, 0.13) 50%, rgba(214, 228, 255, 0.05) 74%, rgba(255, 255, 255, 0) 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- کروم ادیتور ---------- */
+.chrome {
+  position: absolute;
+  top: 232px;
+  left: 56px;
+  right: 56px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  direction: ltr;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+.dots { display: flex; gap: 12px; order: 1; }
+.dots i {
+  width: 15px; height: 15px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.dots i:nth-child(1) { background: rgba(243, 214, 146, 0.55); }
+.dots i:nth-child(2) { background: rgba(134, 226, 210, 0.38); }
+
+.tab {
+  order: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px 16px;
+  border-radius: 16px 16px 0 0;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  font: 500 25px/1 Mono, monospace;
+  color: rgba(232, 238, 255, 0.82);
+  letter-spacing: 0.01em;
+}
+.tabdot {
+  width: 11px; height: 11px; border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 14px rgba(243, 214, 146, 0.75);
+}
+.crumb {
+  order: 3;
+  margin-left: auto;
+  font: 400 22px/1 Mono, monospace;
+  color: rgba(200, 212, 245, 0.34);
+  letter-spacing: 0.02em;
+}
+.crumb .sl { margin: 0 10px; color: rgba(200, 212, 245, 0.2); }
+.crumb .ext { color: rgba(134, 226, 210, 0.45); }
+
+/* ---------- قاب متن ---------- */
+.viewport {
+  position: absolute;
+  top: 362px;
+  left: 44px;
+  right: 44px;
+  height: 936px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+#fadecanvas {
+  position: absolute;
+  inset: 0;
+  width: 1080px;
+  height: 1920px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.canvas {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  transform-origin: 50% 47%;
+  will-change: transform;
+}
+
+.stmt {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 14px 22px;
+  border-radius: 20px;
+  opacity: 0;
+}
+.stmt.on {
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.022) 70%, rgba(255, 255, 255, 0));
+}
+.stmt.on::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  right: 0;
+  width: 5px;
+  border-radius: 6px;
+  background: var(--tint);
+  box-shadow: 0 0 26px var(--tint), 0 0 8px var(--tint);
+}
+
+.ln {
+  flex: 0 0 32px;
+  width: 32px;
+  padding-top: 34px;
+  direction: ltr;
+  text-align: center;
+  font: 400 19px/1 Mono, monospace;
+  color: rgba(210, 222, 255, 0.22);
+  letter-spacing: 0.04em;
+}
+.kw {
+  flex: 0 0 66px;
+  width: 66px;
+  padding-top: 36px;
+  direction: ltr;
+  text-align: left;
+  font: 500 20px/1 Mono, monospace;
+  color: var(--tint);
+  opacity: 0.62;
+  letter-spacing: 0.02em;
+}
+
+.body {
+  position: relative;
+  flex: 1 1 auto;
+  text-align: right;
+  font-family: Vazir, sans-serif;
+  font-weight: 500;
+  font-size: 88px;
+  line-height: 1.40;
+  color: #ffffff;
+  letter-spacing: 0;
+}
+.body .ghost { visibility: hidden; display: block; }
+.body .overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  text-align: right;
+  white-space: pre-wrap;
+}
+.caret {
+  display: inline-block;
+  width: 6px;
+  height: 0.98em;
+  margin-right: 10px;
+  border-radius: 4px;
+  transform: translateY(0.13em);
+  background: var(--tint);
+  box-shadow: 0 0 22px var(--tint), 0 0 6px var(--tint);
+}
+
+/* ---------- پاورقی ---------- */
+.footer {
+  position: absolute;
+  top: 1346px;
+  left: 72px;
+  right: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0;
+}
+.meta {
+  font-family: Vazir, sans-serif;
+  font-size: 34px;
+  font-weight: 500;
+  color: rgba(224, 232, 255, 0.52);
+  letter-spacing: 0.01em;
+}
+.meta .artist { color: var(--gold); opacity: 0.92; }
+.meta .sep { margin: 0 16px; color: rgba(224, 232, 255, 0.24); }
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  font: 400 21px/1 Mono, monospace;
+  color: rgba(206, 218, 250, 0.46);
+  letter-spacing: 0.06em;
+}
+.badge .bsep { color: rgba(206, 218, 250, 0.22); }
+
+.cta {
+  position: absolute;
+  top: 1448px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: Vazir, sans-serif;
+  font-size: 40px;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+  opacity: 0;
+  text-shadow: 0 0 30px rgba(243, 214, 146, 0.45);
+}
+.cta .cdot { margin: 0 22px; color: rgba(243, 214, 146, 0.45); }
+
+.progress {
+  position: absolute;
+  top: 1872px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.progress i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--teal));
+  box-shadow: 0 0 16px rgba(243, 214, 146, 0.5);
+}
+
+.scrollbar {
+  position: absolute;
+  left: 0;
+  top: 6%;
+  height: 88%;
+  width: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.055);
+}
+.scrollbar b {
+  display: block;
+  width: 100%;
+  height: 42px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(243, 214, 146, 0.75), rgba(134, 226, 210, 0.65));
+  box-shadow: 0 0 14px rgba(243, 214, 146, 0.35);
+}
+
+.fade {
+  position: absolute;
+  inset: 0;
+  background: #04050c;
+  opacity: 0;
+  pointer-events: none;
+}

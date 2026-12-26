@@ -1,0 +1,12 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "duration": 60,
+  "crf": 18,
+  "audio": null,
+  "previewScale": 0.5,
+  "previewFps": 30,
+  "screenshotFormat": "jpeg",
+  "screenshotQuality": 94
+}
