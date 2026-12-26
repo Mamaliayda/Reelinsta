@@ -5,27 +5,32 @@
 > فونت‌ها، صداها و موسیقی همه محلی‌اند. هیچ درخواست شبکه‌ای در زمان رندر زده نمی‌شود.
 
 ## پیش‌نیازها
-1. **Node ≥ ۲۰** و پکیج‌ها: `npm install` (شامل `playwright-core` و `@sparticuz/chromium`؛ مرورگر جداگانه لازم نیست).
-2. **FFmpeg** در `PATH` (یا متغیر `FFMPEG=/مسیر/ffmpeg`). نسخه‌های استاتیک کافی‌اند.
-3. **Python ۳.۱۰+** فقط برای میکس صدا (بدون پکیج بیرونی؛ فقط کتابخانه‌ی استاندارد + ffmpeg).
+1. **Python ۳.۱۰+** و `pip install -r requirements.txt` (Playwright پایتون).
+2. **مرورگر Chromium** برای Playwright: `playwright install chromium` — یا استفاده از کروم نصب‌شده با `--channel chrome`.
+3. **FFmpeg** در `PATH` (نسخه‌های استاتیک کافی‌اند).
+
+> مسیر اصلی **پایتون** است: `render.py` با Playwright پایتون هر فریم را از `window.seek(t)` می‌گیرد و به ffmpeg می‌دهد.
+> `render.mjs` (نسخه‌ی Node با `playwright-core` + `@sparticuz/chromium`) هم به‌عنوان راه جایگزین باقی مانده و خروجی یکسان می‌دهد.
 
 ## اجرا
 ```bash
-npm install
+pip install -r requirements.txt
+playwright install chromium        # یا: --channel chrome
 
 # ۱) میکس صدا (موسیقی بریده‌شده + افکت‌ها) → output/mix.wav
-python3 tools/audio_mix.py
+python tools/audio_mix.py
 
 # ۲) چند عکس برای بازبینی سریع → output/stills/
-node render.mjs --stills 2,12,30,50
+python render.py --stills 2,12,30,50
 
-# ۳) پیش‌نمایش سبک (۵۴۰×۹۶۰، ۳۰fps) → output/preview.mp4
-node render.mjs --preview
+# ۳) پیش‌نمایش (۳۰fps) → output/preview.mp4
+python render.py --preview
 
-# ۴) نسخه‌ی نهایی (۱۰۸۰×۱۹۲۰، ۶۰fps) → output/final.mp4
-node render.mjs
+# ۴) نسخه‌ی نهایی (۱۰۸۰×۱۹۲۰، ۶۰fps) → output/final-final.mp4
+python render.py
 ```
-`node render.mjs --from 20 --to 26` فقط یک بازه را رندر می‌کند (برای آزمون تایمینگ).
+`python render.py --from 20 --to 26` فقط یک بازه را رندر می‌کند؛ `--silent --out part_a` برای رندر تکه‌تکه.
+اگر لازم شد مرورگر دستی داده شود: `python render.py --chromium /path/to/chrome`.
 
 ## ساختار
 ```
@@ -46,13 +51,22 @@ output/                خروجی‌ها
 
 | کلید | معنی |
 |---|---|
-| `lyricStart` | ثانیه‌ی شروع سطر اول شعر در آهنگ اصلی |
-| `bar` | طول یک میزان؛ هر سطر شعر یک میزان می‌گیرد |
-| `windowStart` | از کدام ثانیه‌ی آهنگ ریل شروع شود |
-| `duration` | طول ریل (۶۰) |
+زمان‌ها **سطر به سطر و از روی زیرنویس واقعی** ثبت شده‌اند:
 
-اگر سطر اول جلو/عقب است، فقط `lyricStart` را عوض کن؛ تصویر و صدا هر دو خودکار هم‌زمان می‌شوند (`python3 tools/audio_mix.py` را دوباره اجرا کن).
-برای اینکه یک سطر خاص میزان بیشتری بگیرد، در `lines` فیلد `bars: 2` اضافه کن — تایم‌ها به‌ترتیب جمع می‌شوند.
+```json
+{ "at": 22.57, "end": 27.0, "kw": "#", "tint": 0, "punch": 1.45, "text": "..." }
+```
+
+| کلید | معنی |
+|---|---|
+| `at` / `end` | شروع و پایان خواندن همان سطر در آهنگ اصلی (ثانیه) |
+| `kw` | کلیدواژه‌ی کدی که در حاشیه‌ی راست دیده می‌شود |
+| `punch` | ضریب زوم روی سطر (اختیاری)؛ برای خط‌های بلند فارسی خودکار به ~۱.۲ محدود می‌شود |
+| `windowStart` | از کدام ثانیه‌ی آهنگ ریل شروع شود (۲۱.۷) |
+| `duration` | طول ریل (۷۴.۵ ثانیه — با ۱۷ سطر از SRT جور است) |
+
+تایپ هر سطر خودکار با طول واقعی همان سطر تنظیم می‌شود (`min(2.9s, 0.68 × طول سطر)`).
+اگر سطری زمانش غلط بود، فقط `at`/`end` همان سطر را عوض کن و `python tools/audio_mix.py` را دوباره اجرا کن — تصویر و افکت‌ها با هم هم‌زمان می‌شوند.
 
 ## برندینگ
 - نام خواننده و آهنگ در `src/index.html` (کلاس `meta`) ثابت است.

@@ -65,7 +65,10 @@ function boot(project) {
     };
   });
 
-  S.times = L.lines.map((_, i) => L.grid.lyricStart + i * L.grid.bar);
+  S.times = computeTimes(L.grid, L.lines);
+  S.ends = L.lines.map((l, i) =>
+    typeof l.end === "number" ? l.end : (i + 1 < L.lines.length ? L.lines[i + 1].at : l.at + L.grid.bar)
+  );
   drawBackground();
   drawPulse();
   drawFade();
@@ -91,17 +94,17 @@ function drawBackground() {
   ctx.clearRect(0, 0, W, H);
 
   const base = ctx.createLinearGradient(0, 0, 0, H);
-  base.addColorStop(0, "#131c38");
-  base.addColorStop(0.34, "#0a1024");
-  base.addColorStop(0.72, "#060912");
-  base.addColorStop(1, "#04050c");
+  base.addColorStop(0, "#101830");
+  base.addColorStop(0.34, "#080d1c");
+  base.addColorStop(0.72, "#050810");
+  base.addColorStop(1, "#03040a");
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, W, H);
 
   /* هاله‌ها */
   ctx.globalCompositeOperation = "lighter";
   const g1 = ctx.createRadialGradient(920, 140, 0, 920, 140, 620);
-  g1.addColorStop(0, "rgba(243,214,146,0.20)");
+  g1.addColorStop(0, "rgba(243,214,146,0.16)");
   g1.addColorStop(0.5, "rgba(243,214,146,0.06)");
   g1.addColorStop(1, "rgba(243,214,146,0)");
   ctx.fillStyle = g1;
@@ -228,6 +231,20 @@ function drawFade() {
   drawBand(top + h - band + 6, band, false);
 }
 
+/* زمان شروع هر سطر (ثانیه در آهنگ اصلی)
+   اولویت: lines[i].at → وگرنه یک میزان بعد از سطر قبلی (یا یک میزان × bars) */
+function computeTimes(grid, lines) {
+  const times = [];
+  let prev = grid.lyricStart;
+  lines.forEach((l, i) => {
+    if (typeof l.at === "number") times[i] = l.at;
+    else if (i === 0) times[i] = grid.lyricStart;
+    else times[i] = prev + grid.bar * (typeof l.bars === "number" ? l.bars : 1);
+    prev = times[i];
+  });
+  return times;
+}
+
 /* ---------- کمکی ---------- */
 function sectionIndexFor(lineNo) {
   let k = 0;
@@ -251,6 +268,27 @@ function cameraAt(song, lineNo) {
     si,
     start,
   };
+}
+
+/* پانچ‌زوم: روی سطرهایی که در lyrics.json مقدار punch دارند */
+function punchAt(song, idx) {
+  if (idx < 0) return { k: 1 };
+  const line = S.lines[idx];
+  const amp = line.punch;
+  if (!amp || amp <= 1) return { k: 1 };
+  const start = S.times[idx];
+  const end = S.ends[idx];
+  const span = end - start;
+  const inAt = start + span * 0.52;
+  const hold = Math.min(1.15, span * 0.22);
+  const ramp = 0.42;
+  if (song < inAt - ramp || song > inAt + hold + ramp) return { k: 1 };
+  let e;
+  if (song < inAt) e = easeInOutCubic((song - (inAt - ramp)) / ramp);
+  else if (song <= inAt + hold) e = 1;
+  else e = 1 - easeInOutCubic((song - (inAt + hold)) / ramp);
+  // سقف زوم: خط‌های فارسی بلندند و زوم زیاد متن را از کادر بیرون می‌برد
+  return { k: 1 + (amp - 1) * 0.34 * e };
 }
 
 /* ---------- قلب رندر ---------- */
@@ -278,12 +316,15 @@ function seek(t) {
     y = center - lerp(prev, S.centers[idx], u);
   }
 
-  /* دوربین */
+  /* دوربین + پانچ‌زوم روی سطر کلیدی */
   const cam = cameraAt(song, idx < 0 ? 1 : idx + 1);
   const canvas = document.getElementById("canvas");
+  const punch = punchAt(song, idx);
+  const scale = cam.scale * punch.k;
+  if (idx >= 0) canvas.style.transformOrigin = "47% " + S.centers[idx].toFixed(1) + "px";
   canvas.style.transform =
     "translate3d(" + cam.x.toFixed(2) + "px," + y.toFixed(2) + "px,0) scale(" +
-    cam.scale.toFixed(4) + ") rotate(" + cam.rot.toFixed(3) + "deg)";
+    scale.toFixed(4) + ") rotate(" + cam.rot.toFixed(3) + "deg)";
 
   /* سطرها */
   S.stmts.forEach((st, i) => {
@@ -294,10 +335,10 @@ function seek(t) {
     /* تایپ */
     let k = 0;
     if (has) {
-      const typeWin = g.bar * 0.84;
+      const span = Math.max(0.7, S.ends[i] - start);
+      const typeWin = Math.min(2.9, Math.max(0.9, span * 0.68));
       const p = clamp01((song - start) / typeWin);
-      const e = p < 0.86 ? p / 0.86 : 1;
-      k = Math.round(e * st.chars.length);
+      k = Math.round(p * st.chars.length);
       if (!isActive) k = st.chars.length;
     }
     const shown = has ? k : st.chars.length;
@@ -342,8 +383,11 @@ function seek(t) {
   const vp = document.querySelector(".viewport");
   vp.style.opacity = smooth(0.15, 1.0, t).toFixed(3);
 
+  const footOp = smooth(0.9, 2.4, t).toFixed(3);
   const footer = document.getElementById("footer");
-  footer.style.opacity = smooth(0.9, 2.4, t).toFixed(3);
+  footer.style.opacity = footOp;
+  const status = document.getElementById("status");
+  if (status) status.style.opacity = footOp;
 
   /* ضربِ نور */
   const pulseEl = S.pulseEl || (S.pulseEl = document.getElementById("pulsecanvas"));
@@ -366,10 +410,20 @@ function seek(t) {
 
   /* CTA و پایان */
   const cta = document.getElementById("cta");
-  cta.style.opacity = smooth(53.4, 55.0, t).toFixed(3);
+  cta.style.opacity = smooth(dur - 3.9, dur - 2.3, t).toFixed(3);
+
+  const st = document.getElementById("status");
+  if (st) {
+    const ln = document.getElementById("stLn");
+    const col = document.getElementById("stCol");
+    const pct = document.getElementById("stPct");
+    ln.textContent = "Ln " + (idx < 0 ? 1 : idx + 1) + ", Col " + (idx < 0 ? 0 : S.stmts[idx].last || 0);
+    col.textContent = "UTF-8";
+    pct.textContent = Math.round((t / dur) * 100) + "%";
+  }
 
   document.getElementById("pbar").style.width = ((t / dur) * 100).toFixed(3) + "%";
-  document.getElementById("fade").style.opacity = smooth(dur - 0.75, dur - 0.02, t).toFixed(3);
+  document.getElementById("fade").style.opacity = smooth(dur - 0.9, dur - 0.02, t).toFixed(3);
 }
 
 /* ---------- راه‌اندازی ---------- */

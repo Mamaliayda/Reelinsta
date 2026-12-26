@@ -147,6 +147,11 @@ html, body {
   pointer-events: none;
   z-index: 4;
 }
+.viewport { z-index: 1; }
+.sweep { z-index: 5; }
+.chrome, .footer, .status, .cta { z-index: 6; }
+.progress { z-index: 7; }
+.fade { z-index: 8; }
 
 .canvas {
   position: absolute;
@@ -269,7 +274,7 @@ html, body {
 
 .cta {
   position: absolute;
-  top: 1448px;
+  top: 1492px;
   left: 0;
   right: 0;
   text-align: center;
@@ -282,6 +287,22 @@ html, body {
   text-shadow: 0 0 30px rgba(243, 214, 146, 0.45);
 }
 .cta .cdot { margin: 0 22px; color: rgba(243, 214, 146, 0.45); }
+
+.status {
+  position: absolute;
+  top: 1428px;
+  left: 72px;
+  right: 72px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 400 19px/1 Mono, monospace;
+  color: rgba(196, 210, 244, 0.30);
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+.status .sp { color: rgba(196, 210, 244, 0.16); }
+.status .sright { color: rgba(134, 226, 210, 0.42); }
 
 .progress {
   position: absolute;

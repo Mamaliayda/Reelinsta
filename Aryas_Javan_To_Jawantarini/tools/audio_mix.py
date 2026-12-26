@@ -21,6 +21,22 @@ ROOT = Path(__file__).resolve().parent.parent
 SR = 48000
 
 
+def compute_times(grid, lines):
+    """همان قاعدهٔ app.js: at دستی، وگرنه یک میزان بعد از سطر قبلی"""
+    times = []
+    prev = grid["lyricStart"]
+    for i, line in enumerate(lines):
+        if isinstance(line.get("at"), (int, float)):
+            t = float(line["at"])
+        elif i == 0:
+            t = float(grid["lyricStart"])
+        else:
+            t = prev + grid["bar"] * float(lines[i - 1].get("bars", 1) or 1)
+        times.append(t)
+        prev = t
+    return times
+
+
 def read_wav_mono(path):
     with wave.open(str(path), "rb") as w:
         n, ch, sw, sr = w.getnframes(), w.getnchannels(), w.getsampwidth(), w.getframerate()
@@ -76,6 +92,7 @@ def main():
     grid = lyrics["grid"]
     lines = lyrics["lines"]
     dur = grid["duration"]
+    times = compute_times(grid, lines)
 
     song = ROOT / "assets" / "music" / "aryas_javan_to_jawantarini.mp3"
     if not song.exists():
@@ -100,7 +117,7 @@ def main():
 
     # خط شروع هر سطر: کلیک خیلی آرام، یک‌درمیان بلندتر (حس ریتم)
     for i in range(len(lines)):
-        at = grid["lyricStart"] + i * grid["bar"] - grid["windowStart"]
+        at = times[i] - grid["windowStart"]
         if 0 <= at < dur:
             g = 0.032 if i % 2 == 0 else 0.024
             events.append(("click", at, g))
@@ -109,14 +126,14 @@ def main():
     section_starts = [s["lines"][0] for s in lyrics["sections"]]
     for n, line_no in enumerate(section_starts):
         i = line_no - 1
-        at = grid["lyricStart"] + i * grid["bar"] - grid["windowStart"]
+        at = times[i] - grid["windowStart"]
         if 0 <= at < dur:
             events.append(("bass", at, 0.115 if n else 0.09))
             if n:
                 events.append(("whoosh", max(0.0, at - 0.31), 0.075))
 
     # پایان: نفس آخر، یک ووش کوتاه روی ورود CTA
-    cta_at = 53.4
+    cta_at = dur - 3.9
     if cta_at < dur:
         events.append(("whoosh", cta_at - 0.28, 0.05))
 
